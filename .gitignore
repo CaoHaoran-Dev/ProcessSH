@@ -101,6 +101,7 @@ $RECYCLE.BIN/
 # ─────────────────────────────────────────────
 # macOS（原项目在 macOS 上开发）
 # ─────────────────────────────────────────────
+RunProcess/
 .DS_Store
 .AppleDouble
 .LSOverride
