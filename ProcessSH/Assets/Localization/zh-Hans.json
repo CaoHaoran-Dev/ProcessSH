@@ -1,7 +1,7 @@
 {
   "main.placeholder": "输入命令，回车执行",
   "main.sudo": "以管理员执行",
-  "main.hint": "拖入文件 · Tab 补全 · ↑↓ 历史 · Ctrl+R 搜索 · Esc 隐藏",
+  "main.hint": "拖入文件 · Tab 补全 · ↑↓ 历史 · Ctrl+R 搜索 · Ctrl+N 新窗口 · Esc 隐藏",
   "main.cancel.tooltip": "取消执行",
   "main.clear.tooltip": "清空输出",
   "main.copy.tooltip": "复制输出",
@@ -11,6 +11,7 @@
   "main.exitcode": "退出码: {0}",
 
   "tray.toggle": "显示/隐藏",
+  "tray.newwindow": "新建窗口",
   "tray.clearhistory": "清空历史",
   "tray.settings": "设置",
   "tray.help": "帮助",
@@ -33,7 +34,7 @@
   "help.topic.aliases": "别名",
 
   "help.overview.p1": "ProcessSH 是 Windows 上的 Spotlight 风格命令启动器。输入 shell 命令，按回车执行，查看输出。",
-  "help.overview.p2": "它常驻系统托盘，不打扰你，需要时随叫随到。",
+  "help.overview.p2": "它常驻系统托盘（右键是 WinUI 菜单），支持多窗口、可选的常驻会话，以及用名字触发的工作流。",
   "help.overview.quick": "快速开始",
 
   "help.shortcuts.global": "全局",
@@ -165,4 +166,72 @@
   "button.delete": "删除",
   "button.cancel": "取消",
   "button.save": "保存"
+,
+  "main.sudo.hint": "Ctrl+Enter 以管理员身份执行",
+  "suggest.workflow": "工作流",
+
+  "session.badge.tooltip": "会话模式：本窗口复用一个常驻 pwsh",
+  "session.start.failed": "会话模式启动 pwsh 失败，已退回每条命令新起进程。",
+  "session.reset": "会话 shell 异常退出，已自动重建。",
+  "session.restarting": "会话 shell 正在重启",
+  "session.not.started": "会话 shell 未运行",
+  "session.ended": "会话已结束",
+
+  "error.explain.notfound": "“{0}”不是可识别的命令。检查拼写，或在 设置 → 路径 里加上它所在的目录。",
+  "error.explain.permission": "提示：访问被拒绝。通常需要更高权限，或换一个有权限的账户。",
+  "error.explain.admin": "提示：这条命令需要管理员权限。按 Ctrl+Enter，或勾选“以管理员身份运行”。",
+  "error.explain.nofile": "提示：路径或文件不存在。",
+  "error.explain.network": "提示：网络问题，检查主机、端口和网络连接。",
+  "error.explain.disk": "提示：磁盘空间不足。",
+  "error.explain.syntax": "提示：PowerShell 无法解析这条命令，检查引号和括号是否配对。",
+  "error.explain.terminal": "提示：这个程序需要交互式终端。",
+
+  "settings.category.session": "会话",
+  "settings.session.subtitle": "复用一个常驻 pwsh，让 cd 与变量跨命令保留",
+  "settings.session.title": "会话模式",
+  "settings.session.enabled": "启用会话模式",
+  "settings.session.hint": "只对之后新开的窗口生效。每个窗口各自持有一个 pwsh 进程，cd、$env: 和普通变量都能跨命令保留。",
+  "settings.session.caution": "命令卡住或超时会通过重启 shell 强制结束，这会清空会话状态。",
+
+  "settings.category.workflows": "工作流",
+  "settings.workflows.subtitle": "输入名字即可执行一段多行脚本",
+  "settings.workflows.title": "工作流",
+  "settings.workflows.add": "新增工作流",
+  "settings.workflows.empty": "还没有工作流。",
+  "settings.workflows.name": "名称",
+  "settings.workflows.description": "说明",
+  "settings.workflows.commands": "命令",
+  "settings.workflows.add.title": "新建工作流",
+  "settings.workflows.edit.title": "编辑工作流",
+  "settings.workflows.delete.title": "删除工作流",
+  "settings.workflows.delete.message": "确定删除工作流“{0}”？",
+  "settings.workflows.hint": "在主窗口输入工作流名字即可执行它的全部命令行。工作流在补全列表里排最前。",
+  "settings.workflows.error.name": "名称必填，且不能包含空格。",
+  "settings.workflows.error.duplicate": "已存在同名工作流。",
+  "settings.workflows.error.commands": "命令不能为空。",
+
+  "settings.interface.mode": "界面模式",
+  "settings.interface.mode.hint": "只对之后新开的窗口生效。",
+  "interface.classic": "经典",
+  "interface.lite": "Lite（无边框单行）",
+
+  "settings.output.explain": "命令失败时给出解释",
+  "settings.output.explain.hint": "命令失败时追加一句通俗解释。",
+  "help.shortcut.sudo": "以管理员身份执行",
+  "help.tip.workflow.title": "工作流",
+  "help.tip.workflow.desc": "在 设置 → 工作流 里把一段多行脚本存成短名字，之后输入这个名字就能执行它的每一行。工作流不会写进命令历史。",
+  "help.tip.session.title": "会话模式",
+  "help.tip.session.desc": "开启 设置 → 会话 后，每个窗口持有一个常驻 pwsh，cd 与变量都能跨命令保留，窗口标题会显示当前目录。",
+  "help.topic.session": "会话模式",
+  "help.topic.workflows": "工作流",
+
+  "help.session.desc": "会话模式让每个窗口复用同一个 pwsh 进程。不再为每条命令新起 shell，而是把命令送进同一个进程执行，因此状态可以跨命令保留。",
+  "help.session.bullet1": "cd 之后目录保持不变，窗口标题会显示当前所在目录。",
+  "help.session.bullet2": "$env:NAME 与普通变量都保留它们的值。",
+  "help.session.bullet3": "该选项只对之后新开的窗口生效，每个窗口持有自己的 shell。",
+  "help.session.caution": "由于卡住的 PowerShell 命令无法通过 stdin 打断，取消或超时都会重启 shell，并清空会话状态。",
+
+  "help.workflows.desc": "工作流就是把一段多行脚本存成一个短名字。在主窗口输入这个名字，它的每一行会按顺序执行。",
+  "help.workflows.example.title": "示例",
+  "help.workflows.usage": "在 设置 → 工作流 里管理。工作流在补全列表中排在别名之前；它不接受尾部参数；命令历史记录的是工作流名字而不是脚本体。"
 }

@@ -7,6 +7,7 @@ namespace ProcessSH.Services;
 
 public sealed class CommandExecutor
 {
+    /// <summary>兼容单窗口时代的共享实例；多窗口下每个会话各自持有一个实例。</summary>
     public static CommandExecutor Shared { get; } = new();
 
     private const int MaxOutputSize = 10 * 1024 * 1024;
@@ -14,7 +15,7 @@ public sealed class CommandExecutor
     private Process? _currentProcess;
     private CancellationTokenSource? _currentCts;
 
-    private CommandExecutor() { }
+    public CommandExecutor() { }
 
     public async Task<CommandResult> ExecuteAsync(
         string command,
@@ -173,7 +174,12 @@ public sealed class CommandExecutor
         return output + Environment.NewLine + error;
     }
 
-    private static string ResolvePwshPath()
+    /// <summary>
+    /// 解析 pwsh 可执行文件路径：优先用随应用分发的便携副本，
+    /// 否则回退到 PATH 里的 pwsh.exe。
+    /// 提权执行（<see cref="ElevatedRunner"/>）复用同一套逻辑，避免两处行为漂移。
+    /// </summary>
+    public static string ResolvePwshPath()
     {
         var localPwsh = Path.Combine(AppContext.BaseDirectory, "pwsh", "pwsh.exe");
         if (File.Exists(localPwsh)) return localPwsh;

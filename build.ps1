@@ -5,15 +5,42 @@
 #   .\build.ps1 -InnoSetup "D:\Tools\Inno Setup 7\ISCC.exe"
 #   .\build.ps1 -SkipPublish
 #   .\build.ps1 -SkipInstaller
+#   .\build.ps1 -SkipInstaller -NoPause   # 无交互（CI）
+#   .\build.ps1 -NoRestore                # 包已还原，跳过 NuGet 还原（离线可用）
 
 param(
-    [string]$Version = "1.0.1",
+    [string]$Version = "",
     [string]$InnoSetup = "",
     [switch]$SkipPublish,
-    [switch]$SkipInstaller
+    [switch]$SkipInstaller,
+    [switch]$NoPause,
+    [switch]$NoRestore
 )
 
 $ErrorActionPreference = "Stop"
+
+# 交互式暂停：CI / 脚本调用时用 -NoPause 跳过，避免卡在 Read-Host
+function Wait-IfNeeded {
+    if (-not $NoPause) { Read-Host "按 Enter 退出" }
+}
+
+# ─────────────────────────────────────────────
+# 版本号：未显式指定时从 ProcessSH.csproj 读取
+# 唯一真源是 csproj 的 <Version>，避免 csproj / .iss / 脚本三处漂移
+# ─────────────────────────────────────────────
+if ([string]::IsNullOrWhiteSpace($Version)) {
+    $csproj = Join-Path $PSScriptRoot "ProcessSH\ProcessSH.csproj"
+    if (Test-Path $csproj) {
+        $match = Select-String -Path $csproj -Pattern '<Version>([^<]+)</Version>' | Select-Object -First 1
+        if ($match) { $Version = $match.Matches[0].Groups[1].Value.Trim() }
+    }
+}
+
+if ([string]::IsNullOrWhiteSpace($Version)) {
+    Write-Host "无法确定版本号：请在 ProcessSH.csproj 里设置 <Version>，或用 -Version 传参" -ForegroundColor Red
+    Wait-IfNeeded
+    exit 1
+}
 
 # ─────────────────────────────────────────────
 # 路径（全部相对脚本所在目录）
@@ -22,6 +49,61 @@ $Root             = $PSScriptRoot
 $ProjectDir       = Join-Path $Root "ProcessSH"
 $PublishDir       = Join-Path $Root "publish"
 $InstallerOutput  = Join-Path $Root "installer_output"
+
+# ─────────────────────────────────────────────
+# 构建产物清理
+# ─────────────────────────────────────────────
+
+# 发布前清空输出目录。
+# 否则上一次构建残留的文件（已删除的资源、改过名的程序集）会被原样打进安装包。
+function Reset-OutputDirectory {
+    param([string]$Path)
+
+    if (Test-Path $Path) {
+        Remove-Item -Path $Path -Recurse -Force
+    }
+    New-Item -ItemType Directory -Path $Path -Force | Out-Null
+}
+
+# 发布后剔除运行时永远不会读取的文件。
+function Remove-UselessArtifacts {
+    param([string]$Path)
+
+    $before = Get-ChildItem $Path -Recurse -File | Measure-Object -Property Length -Sum
+
+    # 1. 调试符号（*.pdb）：安装包里没有用途
+    Get-ChildItem $Path -Recurse -File -Filter *.pdb -ErrorAction SilentlyContinue |
+        Remove-Item -Force -ErrorAction SilentlyContinue
+
+    # 2. 框架自带的语言资源目录。
+    #    WinUI 原生资源按 zh-CN / zh-TW 命名，.NET 卫星程序集按 zh-Hans / zh-Hant 命名，两套都保留。
+    $keepCultures = @('en-us', 'zh-CN', 'zh-TW', 'zh-Hans', 'zh-Hant')
+    Get-ChildItem $Path -Directory -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.Name -match '^[a-zA-Z]{2,3}(-[a-zA-Z0-9]+)*$' -and
+            $keepCultures -notcontains $_.Name -and
+            (Get-ChildItem $_.FullName -File -Filter *.mui -ErrorAction SilentlyContinue)
+        } |
+        ForEach-Object { Remove-Item $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+
+    # 3. MSIX/商店专用图标（历史残留，或旧版 csproj 带出来的）
+    $junkIcons = @(
+        'SplashScreen.scale-200.png', 'LockScreenLogo.scale-200.png',
+        'Square150x150Logo.scale-200.png', 'Square44x44Logo.scale-200.png',
+        'Square44x44Logo.targetsize-24_altform-unplated.png',
+        'Square44x44Logo.targetsize-48_altform-lightunplated.png',
+        'StoreLogo.png', 'Wide310x150Logo.scale-200.png'
+    )
+    foreach ($icon in $junkIcons) {
+        Get-ChildItem $Path -Recurse -File -Filter $icon -ErrorAction SilentlyContinue |
+            Remove-Item -Force -ErrorAction SilentlyContinue
+    }
+
+    $after = Get-ChildItem $Path -Recurse -File | Measure-Object -Property Length -Sum
+    Write-Host ("     清理后: {0} 个文件 / {1} MB（原 {2} 个 / {3} MB）" -f `
+        $after.Count, [math]::Round($after.Sum / 1MB, 1), `
+        $before.Count, [math]::Round($before.Sum / 1MB, 1)) -ForegroundColor DarkGray
+}
 
 # ─────────────────────────────────────────────
 # 工具函数：在 STA 线程里弹出文件选择对话框
@@ -100,6 +182,9 @@ if (-not $SkipPublish) {
             $outDir = Join-Path $PublishDir "$($cfg.Name)\$arch"
             Write-Host "  -> $($cfg.Name) / $arch" -ForegroundColor Gray
 
+            # 先清空：避免旧构建残留被带进安装包
+            Reset-OutputDirectory $outDir
+
             $args = @(
                 "publish",
                 "-c", "Release",
@@ -111,12 +196,17 @@ if (-not $SkipPublish) {
                 "-p:InformationalVersion=$Version"
             ) + $cfg.ExtraArgs
 
+            if ($NoRestore) { $args += "--no-restore" }
+
             Push-Location $ProjectDir
             try {
                 & dotnet @args
                 if ($LASTEXITCODE -ne 0) {
                     throw "dotnet publish 失败: $($cfg.Name) / $arch"
                 }
+
+                # 剔除调试符号 / 冗余语言资源 / 商店图标
+                Remove-UselessArtifacts $outDir
             }
             finally {
                 Pop-Location
@@ -144,13 +234,13 @@ foreach ($dir in $requiredDirs) {
     if (-not (Test-Path $dir)) {
         Write-Host "  缺少目录: $dir" -ForegroundColor Red
         Write-Host "  请先运行不带 -SkipPublish 的 build.ps1" -ForegroundColor Red
-        Read-Host "按 Enter 退出"
+        Wait-IfNeeded
         exit 1
     }
     $exe = Join-Path $dir "ProcessSH.exe"
     if (-not (Test-Path $exe)) {
         Write-Host "  缺少文件: $exe" -ForegroundColor Red
-        Read-Host "按 Enter 退出"
+        Wait-IfNeeded
         exit 1
     }
     Write-Host "  OK: $dir" -ForegroundColor Gray
@@ -181,13 +271,13 @@ if (-not $SkipInstaller) {
 
             if ([string]::IsNullOrWhiteSpace($selected)) {
                 Write-Host "已取消安装包编译。" -ForegroundColor Red
-                Read-Host "按 Enter 退出"
+                Wait-IfNeeded
                 exit 1
             }
 
             if (-not (Test-Path $selected)) {
                 Write-Host "路径不存在: $selected" -ForegroundColor Red
-                Read-Host "按 Enter 退出"
+                Wait-IfNeeded
                 exit 1
             }
 
@@ -206,7 +296,7 @@ if (-not $SkipInstaller) {
             }
 
             Write-Host "  -> $iss" -ForegroundColor Gray
-            & $InnoSetup $issPath
+            & $InnoSetup "/DMyAppVersion=$Version" $issPath
             if ($LASTEXITCODE -ne 0) {
                 throw "Inno Setup 编译失败: $iss"
             }
@@ -218,7 +308,7 @@ if (-not $SkipInstaller) {
     catch {
         Write-Host ""
         Write-Host "错误: $_" -ForegroundColor Red
-        Read-Host "按 Enter 退出"
+        Wait-IfNeeded
         exit 1
     }
 }
@@ -242,4 +332,4 @@ if (Test-Path $InstallerOutput) {
 }
 
 Write-Host ""
-Read-Host "按 Enter 退出"
+Wait-IfNeeded

@@ -58,6 +58,17 @@ public sealed class AppSettings
     /// <summary>窗口背景材质。</summary>
     public WindowMaterial BackgroundMaterial { get; set; } = WindowMaterial.Mica;
 
+    // ─── 对齐 RunProcess 3.6 ───
+
+    /// <summary>会话模式：单个窗口复用常驻 pwsh，cd / 变量可跨命令保留。只影响新开的窗口。</summary>
+    public bool SessionModeEnabled { get; set; } = false;
+
+    /// <summary>界面模式：Classic（带标题栏）或 Lite（无标题栏，单行输入）。只影响新开的窗口。</summary>
+    public MainUIMode MainUIMode { get; set; } = MainUIMode.Classic;
+
+    /// <summary>命令失败时追加一句人话解释。</summary>
+    public bool ExplainErrors { get; set; } = true;
+
     // ─── 解析辅助 ───
 
     [JsonIgnore]
@@ -145,4 +156,10 @@ public enum WindowMaterial
     MicaAlt,
     Acrylic,
     None,
+}
+
+public enum MainUIMode
+{
+    Classic,
+    Lite,
 }

@@ -23,16 +23,22 @@ public static class ShellQuoting
     /// <summary>
     /// 通用引用：只在含特殊字符时加单引号。
     /// 用于补全弹出时插入路径。
+    /// <para>
+    /// 盘符的 ':' 必须算"安全字符"：<c>C:\Windows\notepad.exe</c> 在 PowerShell 里是合法的命令 token，
+    /// 一旦被加上单引号就退化成字符串表达式，补全出来的可执行文件路径反而不能执行。
+    /// </para>
     /// </summary>
     public static string Quote(string path)
     {
         if (string.IsNullOrEmpty(path)) return path;
 
-        // 只有字母数字和 _-./\~@+ 时不需要引号
-        bool needsQuote = false;
+        // 字母数字，以及 _ - . / \ ~ @ + : 这些在路径里常见且不需要引号的字符
+        const string safePunctuation = "_-./\\~@+:";
+
+        var needsQuote = false;
         foreach (var ch in path)
         {
-            if (!char.IsLetterOrDigit(ch) && !"_-./\\~@+".Contains(ch))
+            if (!char.IsLetterOrDigit(ch) && !safePunctuation.Contains(ch))
             {
                 needsQuote = true;
                 break;

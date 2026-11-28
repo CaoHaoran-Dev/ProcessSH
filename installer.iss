@@ -3,7 +3,10 @@
 ; 编译前请先执行 build.ps1 或手动 publish
 
 #define MyAppName "ProcessSH"
-#define MyAppVersion "2.0.0"
+; 版本号由 build.ps1 通过 /DMyAppVersion= 传入；单独编译时回退到这里的默认值
+#ifndef MyAppVersion
+  #define MyAppVersion "2.1.0"
+#endif
 #define MyAppPublisher "CaoHaoran-Dev"
 #define MyAppURL "https://github.com/CaoHaoran-Dev/ProcessSH"
 #define MyAppExeName "ProcessSH.exe"

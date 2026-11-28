@@ -95,32 +95,7 @@ public static class ANSIParser
     }
 
     /// <summary>移除所有 ANSI 转义序列</summary>
-    public static string StripANSI(string input)
-    {
-        if (string.IsNullOrEmpty(input)) return string.Empty;
-
-        var sb = new StringBuilder();
-        int i = 0;
-        while (i < input.Length)
-        {
-            if (input[i] == '\u001B' && i + 1 < input.Length && input[i + 1] == '[')
-            {
-                int j = i + 2;
-                bool found = false;
-                while (j < input.Length)
-                {
-                    var c = input[j];
-                    if (c == 'm') { found = true; break; }
-                    if (char.IsDigit(c) || c == ';') j++;
-                    else break;
-                }
-                if (found) { i = j + 1; continue; }
-            }
-            sb.Append(input[i]);
-            i++;
-        }
-        return sb.ToString();
-    }
+    public static string StripANSI(string input) => AnsiStripper.Strip(input);
 
     private static AnsiRun BuildRun(string text, SGRState state, bool dark)
     {

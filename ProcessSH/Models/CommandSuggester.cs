@@ -5,8 +5,11 @@ namespace ProcessSH.Models;
 public sealed class CommandSuggester
 {
     private readonly CommandHistory _history;
-    private List<string> _cachedCommands = new();
-    private DateTime _lastCacheUpdate = DateTime.MinValue;
+
+    // 进程级缓存：PATH 扫描很贵，缓存必须跨实例共享，
+    // 否则每次按键都 new 一个 CommandSuggester 等于每帧全盘扫描。
+    private static List<string> _cachedCommands = new();
+    private static DateTime _lastCacheUpdate = DateTime.MinValue;
     private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(60);
     private static readonly object _cacheLock = new();
 
@@ -135,7 +138,19 @@ public sealed class CommandSuggester
         var suggestions = new List<Suggestion>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        // 1. 别名优先
+        // 0. 工作流最优先：多行脚本，命中名字即整体执行
+        foreach (var workflow in WorkflowStore.Shared.Match(prefix))
+        {
+            if (!seen.Add(workflow.Name)) continue;
+
+            var subtitle = string.IsNullOrWhiteSpace(workflow.Description)
+                ? Localization.Get("suggest.workflow")
+                : workflow.Description;
+
+            suggestions.Add(new Suggestion(workflow.Name, SuggestionType.Workflow, subtitle));
+        }
+
+        // 1. 别名
         foreach (var alias in AliasStore.Shared.Match(prefix))
         {
             var key = alias.Expansion;

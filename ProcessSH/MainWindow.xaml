@@ -13,32 +13,24 @@
         </Grid.RowDefinitions>
 
         <Grid x:Name="AppTitleBar" Grid.Row="0" Height="32" Background="Transparent">
-            <TextBlock Text="ProcessSH"
+            <TextBlock x:Name="TitleText"
+                       Text="ProcessSH"
                        Margin="16,0,0,0"
                        VerticalAlignment="Center"
                        FontSize="12"
+                       TextTrimming="CharacterEllipsis"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
         </Grid>
 
+        <!-- 菜单由 TrayMenuWindow（纯 WinUI 无边框窗口）渲染，库里自带的 MenuFlyout 一律不用：
+             它在托盘场景会套一层 ScrollViewer，变成可滚动列表。 -->
         <tb:TaskbarIcon
             x:Name="TrayIcon"
             ToolTipText="ProcessSH"
             IconSource="Assets/AppIcon.ico"
-            ContextMenuMode="SecondWindow"
-            LeftClickCommand="{x:Bind ToggleWindowCommand}">
-            <tb:TaskbarIcon.ContextFlyout>
-                <MenuFlyout Opening="TrayMenu_Opening" Closed="TrayMenu_Closed">
-                    <MenuFlyoutItem x:Name="TrayToggleItem" Click="TrayToggleWindow_Click" />
-                    <MenuFlyoutSeparator />
-                    <MenuFlyoutItem x:Name="TrayClearItem" Click="TrayClearHistory_Click" />
-                    <MenuFlyoutItem x:Name="TraySettingsItem" Click="TraySettings_Click" />
-                    <MenuFlyoutItem x:Name="TrayHelpItem" Click="TrayHelp_Click" />
-                    <MenuFlyoutItem x:Name="TrayAboutItem" Click="TrayAbout_Click" />
-                    <MenuFlyoutSeparator />
-                    <MenuFlyoutItem x:Name="TrayQuitItem" Click="TrayQuit_Click" />
-                </MenuFlyout>
-            </tb:TaskbarIcon.ContextFlyout>
-        </tb:TaskbarIcon>
+            MenuActivation="None"
+            LeftClickCommand="{x:Bind ToggleWindowCommand}"
+            RightClickCommand="{x:Bind ShowTrayMenuCommand}" />
 
         <Frame x:Name="RootFrame" Grid.Row="1" />
     </Grid>

@@ -16,6 +16,7 @@ public sealed class Suggestion : IEquatable<Suggestion>
         Subtitle = subtitle;
         Priority = type switch
         {
+            SuggestionType.Workflow => 600,
             SuggestionType.Alias   => 500,
             SuggestionType.History => 300,
             SuggestionType.Command => 200,
@@ -32,6 +33,7 @@ public sealed class Suggestion : IEquatable<Suggestion>
         var safe = Math.Clamp(historyCount, 0, 100);
         Priority = type switch
         {
+            SuggestionType.Workflow => 600,
             SuggestionType.Alias   => 500,
             SuggestionType.History => 300 + safe,
             SuggestionType.Command => 200,
@@ -54,6 +56,7 @@ public sealed class Suggestion : IEquatable<Suggestion>
 
     public string IconGlyph => Type switch
     {
+        SuggestionType.Workflow => "\xE8A5", // Document
         SuggestionType.Alias   => "\xE8F1", // Wand
         SuggestionType.History => "\xE81C", // History
         SuggestionType.Command => "\xE756", // CommandPrompt
@@ -68,6 +71,7 @@ public sealed class Suggestion : IEquatable<Suggestion>
 
 public enum SuggestionType
 {
+    Workflow,
     Alias,
     History,
     Command,

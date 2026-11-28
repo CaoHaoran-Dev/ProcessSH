@@ -8,7 +8,7 @@
 
 ProcessSH 是一款轻量的 Windows 应用，提供类似 Windows「运行」对话框的快速命令执行界面。它将 PowerShell 7 的能力与现代化的视觉界面结合，并常驻系统托盘，随时可用。
 
-**版本 2.0.0** —— 一次从头重写，使 ProcessSH 与 RunProcess 3.4.0 对齐，但不含会话模式与内置自动更新。
+**版本 2.1.0** —— 与 RunProcess 3.6 对齐：新增会话模式、工作流、命令失败解释、多窗口与 Lite 界面模式。仍不含内置自动更新与远程执行。
 
 ---
 
@@ -24,10 +24,15 @@ ProcessSH 是一款轻量的 Windows 应用，提供类似 Windows「运行」�
 - **拖拽文件** —— 从资源管理器拖入文件，自动转义路径
 - **管理员执行** —— 勾选后通过 UAC 提示以管理员权限执行
 - **全局热键** —— `Ctrl+Alt+R` 显示/隐藏窗口（可在设置中自定义）
-- **系统托盘常驻** —— 不显示任务栏图标
+- **系统托盘常驻** —— WinUI 自绘下拉菜单（固定列表，不滚动）：新建窗口 / 显示或隐藏 / 清除历史 / 设置 / 帮助 / 关于 / 退出，每项标注快捷键；不显示任务栏图标
+- **高 DPI 适配** —— 逐显示器 DPI 感知（PerMonitorV2），窗口按逻辑单位排版后换算成当前显示器的物理像素
 - **窗口材质** —— Mica、Mica Alt、亚克力、纯色。应用于所有窗口
 - **浮动窗口** —— 仿 Spotlight 的浮动窗口，默认位于屏幕左下角
-- **单一主窗口** —— 一个主窗口；设置、帮助、关于、历史搜索为独立的辅助窗口
+- **多窗口** —— 每个窗口是独立会话，各自持有执行器与工作目录
+- **会话模式** —— 每个窗口可复用常驻 `pwsh`，`cd`、`$env:` 和变量跨命令保留
+- **工作流** —— 把一段多行脚本存成短名字，输入名字即整体执行
+- **失败解释** —— 命令失败时追加一句通俗解释（命令不存在、拒绝访问、路径不存在、网络、语法……）
+- **界面模式** —— 经典（输入 + 选项 + 输出）或 Lite（无边框单行，有输出才长高）
 - **自定义默认工作目录**
 - **失去焦点时自动隐藏**
 - **多语言** —— 英文、简体中文、繁体中文
@@ -53,11 +58,16 @@ ProcessSH 是一款轻量的 Windows 应用，提供类似 Windows「运行」�
 |------|------|
 | `Ctrl+Alt+R` | 全局显示/隐藏窗口（可在设置中自定义） |
 | `Ctrl+R` | 搜索命令历史 |
+| `Ctrl+,` | 打开设置 |
+| `F1` | 打开帮助 |
 | `Enter` | 执行 |
 | `Shift+Enter` | 换行（多行输入） |
 | `Tab` | 补全浮窗 |
 | `↑` `↓` | 浏览历史命令 |
-| `Esc` | 隐藏窗口 |
+| `Ctrl+N` | 打开新窗口（独立会话） |
+| `Ctrl+Enter` | 以管理员身份执行当前命令 |
+| `Ctrl+Space` | 打开补全 |
+| `Esc` | 收起补全；已收起则隐藏窗口 |
 
 > **说明**：默认热键使用 `Ctrl+Alt` 而非 `Ctrl+Win`，因为 Windows 保留了大量 `Win` 组合键，`RegisterHotKey` 无法可靠捕捉。
 
@@ -94,9 +104,9 @@ ProcessSH 是一款轻量的 Windows 应用，提供类似 Windows「运行」�
 
 在 **设置 → 路径** 中配置。不设置时使用用户主目录。
 
-此设置只影响**新打开的命令**。如果设置的路径不存在，应用会回退到主目录，并在设置中显示警告。
+此设置只影响**新打开的窗口**。如果设置的路径不存在，应用会回退到主目录，并在设置中显示警告。
 
-> **说明**：ProcessSH 不实现会话模式。每条命令都在全新的 `pwsh` 进程中运行，`cd` 不会跨命令保持。要保留工作目录，请使用绝对路径的 `Set-Location`，或在设置里配置默认工作目录。
+> **说明**：不开启会话模式时，每条命令都在全新的 `pwsh` 进程中运行，`cd` 不会保持。开启 **设置 → 会话** 后，每个窗口持有一个常驻 shell，`cd` 与变量都能跨命令保留，窗口标题会显示当前目录。
 
 ---
 
@@ -250,11 +260,11 @@ dotnet run
 仓库根目录提供 `build.ps1` 脚本，自动完成整个构建流程：
 
 ```powershell
-# 使用默认版本构建两个安装包
+# 使用默认版本构建两个安装包（版本号读自 ProcessSH.csproj）
 .\build.ps1
 
 # 指定版本
-.\build.ps1 -Version 2.0.1
+.\build.ps1 -Version 2.1.1
 
 # 若 Inno Setup 不在默认路径，指定 ISCC.exe
 .\build.ps1 -InnoSetup "D:\Tools\Inno Setup 7\ISCC.exe"
@@ -269,8 +279,9 @@ dotnet run
 脚本会执行：
 
 1. 对 `self-contained` 和 `framework-dependent` 两种配置，分别在 `x64` 和 `ARM64` 上执行 `dotnet publish`
+2. 每个输出目录发布前先清空（旧构建残留不会被打进安装包），发布后剔除调试符号、框架自带的多余语言资源目录，以及 MSIX/商店专用图标
 2. 验证发布输出
-3. 用 Inno Setup 编译 `installer.iss` 和 `installer-framework.iss`
+4. 用 Inno Setup 编译 `installer.iss` 和 `installer-framework.iss`
 
 输出：
 
@@ -298,6 +309,18 @@ dotnet publish -c Release -r win-arm64 --self-contained false -p:WindowsAppSDKSe
 & "C:\Program Files\Inno Setup 7\ISCC.exe" ..\installer.iss
 & "C:\Program Files\Inno Setup 7\ISCC.exe" ..\installer-framework.iss
 ```
+
+---
+
+## 测试
+
+纯逻辑由零依赖的测试宿主覆盖，不需要任何 NuGet 包，可离线运行：
+
+```powershell
+dotnet run --project ProcessSH.Tests
+```
+
+每个用例输出一行 PASS/FAIL，失败时进程退出码非 0。覆盖：命令引用转义、命令预处理与交互式判定、错误归类、ANSI 剥离、托盘菜单尺寸计算（「显示不满」那类问题的回归测试）以及 DPI 缩放换算。
 
 ---
 
@@ -368,6 +391,7 @@ ProcessSH/
 ├── installer.iss                    # 自包含安装脚本
 ├── installer-framework.iss          # 框架依赖安装脚本
 ├── build.ps1                        # 一键构建脚本
+├── ProcessSH.Tests/                 # 纯逻辑测试宿主（零依赖，可离线运行）
 └── README.md
 ```
 
@@ -375,12 +399,14 @@ ProcessSH/
 
 ## 与 RunProcess（macOS）的差异
 
-ProcessSH 2.0.0 在功能与行为上与 RunProcess 3.4.0 对齐，以下是**有意保留的差异**：
+ProcessSH 2.1.0 在功能与行为上与 RunProcess 3.6 对齐，以下是**有意保留的差异**：
 
 | 功能 | RunProcess (macOS) | ProcessSH (Windows) |
 |------|-------------------|---------------------|
-| 会话模式 | ✅ 持久 zsh | ❌ 每条命令独立进程 |
+| 会话模式 | ✅ 持久 zsh | ✅ 持久 pwsh（每窗口一个） |
+| 远程执行 | ✅ 配对主机 + 能力白名单 | ❌ 未实现 |
 | 自动更新 | ✅ Sparkle | ❌ 手动从 GitHub Releases 下载 |
+| 工作流 | ✅ `workflows.yml` | ✅ `workflows.json` |
 | 应用包 | `.app` bundle，`open -b` 启动 | 不适用，改用 `.exe` / `.lnk` / `.bat` / `.cmd` |
 | 外观 | Liquid Glass / 毛玻璃 | Mica / Mica Alt / 亚克力 |
 | 路径分隔符 | `:`（冒号） | `;`（分号） |

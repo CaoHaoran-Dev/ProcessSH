@@ -2,6 +2,7 @@ using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using ProcessSH.Models;
+using ProcessSH.Utils;
 using WinRT.Interop;
 using Windows.Graphics;
 
@@ -9,6 +10,9 @@ namespace ProcessSH.Views;
 
 public sealed partial class AboutWindow : Window
 {
+    private const int AboutWidthLogical = 400;
+    private const int AboutHeightLogical = 340;
+
     public AboutWindow()
     {
         InitializeComponent();
@@ -20,7 +24,7 @@ public sealed partial class AboutWindow : Window
         var windowId = Win32Interop.GetWindowIdFromWindow(hwnd);
         var appWindow = AppWindow.GetFromWindowId(windowId);
 
-        appWindow.Resize(new SizeInt32(400, 340));
+        DisplayScale.ResizeLogical(this, AboutWidthLogical, AboutHeightLogical);
         TrySetIcon(appWindow);
 
         if (appWindow.Presenter is OverlappedPresenter presenter)

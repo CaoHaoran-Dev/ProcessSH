@@ -5,9 +5,16 @@ using ProcessSH.Utils;
 
 namespace ProcessSH.ViewModels;
 
+/// <summary>
+/// 主界面的视图模型。一个窗口一个实例，持有自己的执行器（以及会话模式下的常驻 pwsh），
+/// 因此多窗口之间互不干扰：取消 A 窗口的命令不会误杀 B 窗口的进程。
+/// </summary>
 public sealed class CommandViewModel : IDisposable
 {
     private readonly CommandHistory _history = CommandHistory.Shared;
+    private readonly CommandExecutor _executor = new();
+    private PersistentPwsh? _shell;
+
     private CancellationTokenSource? _currentCts;
 
     private int _historyIndex = -1;
@@ -64,9 +71,18 @@ public sealed class CommandViewModel : IDisposable
         set { _selectedIndex = value; OnPropertyChanged(nameof(SelectedIndex)); }
     }
 
+    /// <summary>当前工作目录。会话模式下会随 cd 变化，其余情况固定为设置里的默认目录。</summary>
     public string CurrentWorkingDirectory { get; private set; }
 
+    /// <summary>本窗口是否跑在会话模式（常驻 pwsh）。</summary>
+    public bool UsesSessionMode { get; private set; }
+
+    /// <summary>窗口标题。会话模式下带当前目录。</summary>
+    public string WindowTitle { get; private set; } = "ProcessSH";
+
+    /// <summary>窗口标题变化（会话模式会带上当前目录）。</summary>
     public event Action<string>? WindowTitleChanged;
+
     public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
 
     private void OnPropertyChanged(string name) =>
@@ -81,27 +97,73 @@ public sealed class CommandViewModel : IDisposable
         CurrentWorkingDirectory = resolved;
         UseSudo = AppSettings.Current.DefaultSudo;
 
+        if (AppSettings.Current.SessionModeEnabled)
+            EnableSessionMode();
+
+        UpdateWindowTitle();
+    }
+
+    // ─── 会话模式 ───
+
+    private void EnableSessionMode()
+    {
+        var shell = new PersistentPwsh(CurrentWorkingDirectory);
+        shell.WorkingDirectoryChanged += OnShellWorkingDirectoryChanged;
+        shell.Crashed += OnShellCrashed;
+
+        if (!shell.Start())
+        {
+            shell.WorkingDirectoryChanged -= OnShellWorkingDirectoryChanged;
+            shell.Crashed -= OnShellCrashed;
+            shell.Dispose();
+
+            UsesSessionMode = false;
+            OutputText = Localization.Get("session.start.failed");
+            return;
+        }
+
+        _shell = shell;
+        UsesSessionMode = true;
+    }
+
+    private void OnShellWorkingDirectoryChanged(string directory)
+    {
+        CurrentWorkingDirectory = directory;
+        UpdateWindowTitle();
+    }
+
+    private void OnShellCrashed()
+    {
+        // 读线程回调：重建 shell 本身线程安全，界面更新交给 PropertyChanged 去调度。
+        IsRunning = false;
+        CanCancel = false;
+        OutputText = Localization.Get("session.reset");
+
+        if (_shell != null)
+        {
+            _shell.WorkingDirectoryChanged -= OnShellWorkingDirectoryChanged;
+            _shell.Crashed -= OnShellCrashed;
+            _shell.Dispose();
+            _shell = null;
+        }
+
+        if (AppSettings.Current.SessionModeEnabled)
+            EnableSessionMode();
+
         UpdateWindowTitle();
     }
 
     // ─── 执行 ───
 
-    public async Task ExecuteCommandAsync()
+    public async Task ExecuteCommandAsync(bool forceSudo = false)
     {
         var input = InputText.Trim();
         if (string.IsNullOrEmpty(input)) return;
 
-        // 1. 可启动文件识别
-        var processed = CommandPreprocessor.Process(input);
+        var runAsAdmin = forceSudo || UseSudo;
+        var processed = PrepareCommand(input, out var expandedWorkflow, out var isInteractive);
 
-        // 2. 自定义路径查找
-        processed = CommandPreprocessor.ResolveCustomPath(processed);
-
-        // 3. 别名展开
-        processed = CommandPreprocessor.ExpandAlias(processed);
-
-        // 4. 交互式命令检测
-        if (CommandPreprocessor.IsInteractive(processed))
+        if (isInteractive)
         {
             IsRunning = false;
             CanCancel = false;
@@ -109,10 +171,11 @@ public sealed class CommandViewModel : IDisposable
             return;
         }
 
-        if (processed != input)
+        // 多行脚本不写回输入框（AutoSuggestBox 是单行控件），历史里也只记工作流名字。
+        if (!expandedWorkflow && processed != input)
             InputText = processed;
 
-        _history.Record(processed);
+        _history.Record(expandedWorkflow ? input : processed);
         ResetHistoryNavigation();
 
         IsRunning = true;
@@ -124,26 +187,64 @@ public sealed class CommandViewModel : IDisposable
 
         try
         {
-            if (UseSudo)
+            if (runAsAdmin)
             {
-                var r = await ElevatedRunner.ExecuteAsync(processed, CurrentWorkingDirectory, 10.0);
-                OutputText = r.IsSuccess ? r.Output : $"❌ {r.Output}";
+                var sudo = await ElevatedRunner.ExecuteAsync(processed, CurrentWorkingDirectory, 10.0);
+                OutputText = sudo.IsSuccess
+                    ? sudo.Output
+                    : "❌ " + WithExplanation(sudo.Output, isFailure: true);
                 return;
             }
 
-            var result = await CommandExecutor.Shared.ExecuteAsync(
-                processed, CurrentWorkingDirectory, 10.0, cts.Token);
+            if (_shell != null)
+            {
+                var session = await _shell.ExecuteAsync(processed, 10.0, cts.Token);
+
+                if (session.IsCancelled)
+                {
+                    OutputText = Localization.Get("main.cancelled");
+                    return;
+                }
+
+                if (session.IsTimeout)
+                {
+                    OutputText = session.Output;
+                    return;
+                }
+
+                if (session.IsSuccess)
+                {
+                    OutputText = string.IsNullOrEmpty(session.Output)
+                        ? Localization.Get("main.success.nooutput")
+                        : session.Output;
+                    return;
+                }
+
+                OutputText = string.IsNullOrEmpty(session.Output)
+                    ? Localization.Get("main.exitcode", session.ExitCode)
+                    : WithExplanation(session.Output, isFailure: true);
+                return;
+            }
+
+            var result = await _executor.ExecuteAsync(processed, CurrentWorkingDirectory, 10.0, cts.Token);
 
             if (result.IsTimeout || result.IsCancelled)
+            {
                 OutputText = result.Output;
-            else if (result.IsSuccess)
+                return;
+            }
+
+            if (result.IsSuccess)
+            {
                 OutputText = string.IsNullOrEmpty(result.Output)
                     ? Localization.Get("main.success.nooutput")
                     : result.Output;
-            else
-                OutputText = string.IsNullOrEmpty(result.Output)
-                    ? Localization.Get("main.exitcode", result.ExitCode)
-                    : result.Output;
+                return;
+            }
+
+            OutputText = string.IsNullOrEmpty(result.Output)
+                ? Localization.Get("main.exitcode", result.ExitCode)
+                : WithExplanation(result.Output, isFailure: true);
         }
         catch (OperationCanceledException)
         {
@@ -151,7 +252,7 @@ public sealed class CommandViewModel : IDisposable
         }
         catch (Exception ex)
         {
-            OutputText = $"❌ 异常: {ex.Message}";
+            OutputText = $"❌ {ex.Message}";
         }
         finally
         {
@@ -161,12 +262,55 @@ public sealed class CommandViewModel : IDisposable
         }
     }
 
+    /// <summary>
+    /// 执行前的命令改写链：
+    /// 可启动文件识别 → 自定义路径 → 工作流 → 别名。
+    /// 顺序与 macOS 版一致（工作流在别名之前，工作流脚本内部仍可再用别名）。
+    /// </summary>
+    private static string PrepareCommand(string input, out bool expandedWorkflow, out bool isInteractive)
+    {
+        var processed = CommandPreprocessor.Process(input);
+        processed = CommandPreprocessor.ResolveCustomPath(processed);
+
+        var beforeWorkflow = processed;
+        processed = CommandPreprocessor.ExpandWorkflow(processed);
+        expandedWorkflow = !string.Equals(beforeWorkflow, processed, StringComparison.Ordinal);
+
+        processed = CommandPreprocessor.ExpandAlias(processed);
+
+        // 多行脚本不做交互式检测：里面有 for / if 时规则判断会误伤
+        isInteractive = !processed.Contains('\n') && CommandPreprocessor.IsInteractive(processed);
+
+        return processed;
+    }
+
+    /// <summary>失败时追加一句人话解释（可在设置里关掉）。</summary>
+    private static string WithExplanation(string output, bool isFailure)
+    {
+        if (!isFailure || !AppSettings.Current.ExplainErrors) return output;
+
+        var tip = ErrorClassifier.Explain(output);
+        if (string.IsNullOrEmpty(tip)) return output;
+
+        return string.IsNullOrEmpty(output) ? tip : output + Environment.NewLine + Environment.NewLine + "💡 " + tip;
+    }
+
     public void CancelExecution()
     {
         if (!IsRunning) return;
 
         try { _currentCts?.Cancel(); } catch { }
-        CommandExecutor.Shared.CancelCurrent();
+
+        // 会话模式：卡住的命令没法用 Ctrl-C 打断，直接重启 shell；否则杀掉本次进程树。
+        if (_shell != null)
+        {
+            _shell.InterruptCurrentCommand();
+            UpdateWindowTitle();
+        }
+        else
+        {
+            _executor.CancelCurrent();
+        }
 
         IsRunning = false;
         CanCancel = false;
@@ -289,11 +433,24 @@ public sealed class CommandViewModel : IDisposable
 
     private void UpdateWindowTitle()
     {
-        WindowTitleChanged?.Invoke("ProcessSH");
+        WindowTitle = UsesSessionMode
+            ? "ProcessSH — " + ShellQuoting.AbbreviateHome(CurrentWorkingDirectory)
+            : "ProcessSH";
+
+        WindowTitleChanged?.Invoke(WindowTitle);
     }
 
     public void Dispose()
     {
+        if (_shell != null)
+        {
+            _shell.WorkingDirectoryChanged -= OnShellWorkingDirectoryChanged;
+            _shell.Crashed -= OnShellCrashed;
+            _shell.Dispose();
+            _shell = null;
+        }
+
         _currentCts?.Dispose();
+        _currentCts = null;
     }
 }

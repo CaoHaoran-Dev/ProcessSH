@@ -5,11 +5,11 @@
     <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
     <RootNamespace>ProcessSH</RootNamespace>
 
-    <!-- 版本号：只改这里，关于页自动同步 -->
-    <Version>2.0.0</Version>
-    <FileVersion>2.0.0.0</FileVersion>
-    <AssemblyVersion>2.0.0.0</AssemblyVersion>
-    <InformationalVersion>2.0.0</InformationalVersion>
+    <!-- 版本号：只改这里，关于页与 build.ps1 都会自动同步 -->
+    <Version>2.1.0</Version>
+    <FileVersion>2.1.0.0</FileVersion>
+    <AssemblyVersion>2.1.0.0</AssemblyVersion>
+    <InformationalVersion>2.1.0</InformationalVersion>
 
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon Condition="Exists('Assets\AppIcon.ico')">Assets\AppIcon.ico</ApplicationIcon>
@@ -24,18 +24,19 @@
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+
+    <!-- 应用只支持 en / zh-Hans / zh-Hant，框架的其它语言卫星资源不必打包 -->
+    <SatelliteResourceLanguages>en;zh-Hans;zh-Hant</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="Assets\SplashScreen.scale-200.png" />
-    <Content Include="Assets\LockScreenLogo.scale-200.png" />
-    <Content Include="Assets\Square150x150Logo.scale-200.png" />
-    <Content Include="Assets\Square44x44Logo.scale-200.png" />
-    <Content Include="Assets\Square44x44Logo.targetsize-24_altform-unplated.png" />
-    <Content Include="Assets\Square44x44Logo.targetsize-48_altform-lightunplated.png" />
-    <Content Include="Assets\StoreLogo.png" />
+    <!--
+      只保留运行时真正用到的图标：悬浮窗口/托盘图标（AppIcon.ico）。
+      SplashScreen / Square44x44Logo / Square150x150Logo / StoreLogo / Wide310x150Logo /
+      LockScreenLogo 这些是 MSIX 打包与商店展示用的，本项目是 WindowsPackageType=None 的
+      非打包桌面应用，永远不会读取它们，留在输出目录里只是垃圾。
+    -->
     <Content Include="Assets\AppIcon.ico" />
-    <Content Include="Assets\Wide310x150Logo.scale-200.png" />
   </ItemGroup>
 
   <!-- 本地化 JSON：显式列出，确保复制到输出目录 -->
@@ -59,12 +60,15 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.6.240923002" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.1742" />
     <PackageReference Include="H.NotifyIcon.WinUI" Version="2.1.3" />
-    <PackageReference Include="H.Hooks" Version="1.6.0" />
   </ItemGroup>
 
   <PropertyGroup>
-    <PublishReadyToRun Condition="'$(Configuration)' == 'Debug'">False</PublishReadyToRun>
-    <PublishReadyToRun Condition="'$(Configuration)' != 'Debug'">True</PublishReadyToRun>
+    <!--
+      ReadyToRun 会让自包含输出大 40 MB 以上（210 MB → 167 MB）。
+      本应用是常驻托盘、极少重启的启动器，热键唤起走的是已运行的进程，
+      R2R 省下的那点 JIT 时间抵不上每个安装包多出的 42 MB，所以统一关闭。
+    -->
+    <PublishReadyToRun>false</PublishReadyToRun>
     <PublishTrimmed>False</PublishTrimmed>
   </PropertyGroup>
 </Project>

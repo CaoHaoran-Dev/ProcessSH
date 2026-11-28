@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Window
+    x:Class="ProcessSH.Views.TrayMenuWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- 整个菜单就是一个 Border + StackPanel：没有 ScrollViewer，结构上不可能变成滚动列表 -->
+    <Grid x:Name="RootGrid" Background="Transparent">
+        <Border x:Name="MenuCard"
+                CornerRadius="8"
+                BorderThickness="1"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                Padding="4">
+            <!-- MinWidth 交给代码按内容计算（这里设了反而会强制留白）；MaxWidth 与代码里的 350-10 对应 -->
+            <StackPanel x:Name="ItemsPanel" Spacing="1" MaxWidth="340" />
+        </Border>
+    </Grid>
+</Window>

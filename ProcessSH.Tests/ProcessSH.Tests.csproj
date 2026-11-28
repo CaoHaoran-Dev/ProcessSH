@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    零依赖的测试宿主：dotnet run (project ProcessSH.Tests) 即可，离线可用。
+    为什么不用 MSTest/xUnit：当前环境访问不了 nuget.org，本地也没有测试包缓存。
+    为什么链接源文件而不是引用应用工程：应用是 WinUI 3 项目，任何 Exe 消费者都会被
+    WindowsAppSDK 的 PRI/打包管线牵连（需要 VS 的 Pri.Tasks，SDK 环境没有）。
+    这里只链接纯逻辑源文件，因此测试可以在任何机器上直接跑。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>ProcessSH.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <!-- 被测试的纯逻辑源文件（不引用 WinUI） -->
+  <ItemGroup>
+    <Compile Include="..\ProcessSH\Utils\AnsiStripper.cs" Link="Linked\AnsiStripper.cs" />
+    <Compile Include="..\ProcessSH\Utils\ErrorClassifier.cs" Link="Linked\ErrorClassifier.cs" />
+    <Compile Include="..\ProcessSH\Utils\ShellQuoting.cs" Link="Linked\ShellQuoting.cs" />
+    <Compile Include="..\ProcessSH\Utils\ScaleMath.cs" Link="Linked\ScaleMath.cs" />
+    <Compile Include="..\ProcessSH\Utils\CommandPreprocessor.cs" Link="Linked\CommandPreprocessor.cs" />
+    <Compile Include="..\ProcessSH\Models\Localization.cs" Link="Linked\Localization.cs" />
+    <Compile Include="..\ProcessSH\Models\AliasStore.cs" Link="Linked\AliasStore.cs" />
+    <Compile Include="..\ProcessSH\Models\PathStore.cs" Link="Linked\PathStore.cs" />
+    <Compile Include="..\ProcessSH\Models\WorkflowStore.cs" Link="Linked\WorkflowStore.cs" />
+    <Compile Include="..\ProcessSH\Views\TrayMenuMetrics.cs" Link="Linked\TrayMenuMetrics.cs" />
+  </ItemGroup>
+
+  <!-- 本地化词条：Localization 从 AppContext.BaseDirectory\Assets\Localization 读取 -->
+  <ItemGroup>
+    <None Include="..\ProcessSH\Assets\Localization\en.json" Link="Assets\Localization\en.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\ProcessSH\Assets\Localization\zh-Hans.json" Link="Assets\Localization\zh-Hans.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\ProcessSH\Assets\Localization\zh-Hant.json" Link="Assets\Localization\zh-Hant.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

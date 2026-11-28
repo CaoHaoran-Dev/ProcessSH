@@ -1,7 +1,7 @@
 {
   "main.placeholder": "Type a command, press Enter",
   "main.sudo": "Run as administrator",
-  "main.hint": "Drag file · Tab complete · ↑↓ history · Ctrl+R search · Esc hide",
+  "main.hint": "Drag file · Tab complete · ↑↓ history · Ctrl+R search · Ctrl+N new window · Esc hide",
   "main.cancel.tooltip": "Cancel execution",
   "main.clear.tooltip": "Clear output",
   "main.copy.tooltip": "Copy output",
@@ -11,6 +11,7 @@
   "main.exitcode": "Exit code: {0}",
 
   "tray.toggle": "Show / Hide",
+  "tray.newwindow": "New Window",
   "tray.clearhistory": "Clear History",
   "tray.settings": "Settings",
   "tray.help": "Help",
@@ -33,7 +34,7 @@
   "help.topic.aliases": "Aliases",
 
   "help.overview.p1": "ProcessSH is a Spotlight-style command launcher for Windows. Type a shell command, press Enter, see the output.",
-  "help.overview.p2": "It lives in the system tray and stays out of your way until you need it.",
+  "help.overview.p2": "It lives in the system tray with a WinUI menu, supports multiple windows, an optional persistent session per window, and name-triggered workflows.",
   "help.overview.quick": "Quick Reference",
 
   "help.shortcuts.global": "Global",
@@ -165,4 +166,72 @@
   "button.delete": "Delete",
   "button.cancel": "Cancel",
   "button.save": "Save"
+,
+  "main.sudo.hint": "Ctrl+Enter runs the command as administrator",
+  "suggest.workflow": "Workflow",
+
+  "session.badge.tooltip": "Session mode: this window reuses one persistent pwsh",
+  "session.start.failed": "Session mode could not start pwsh; falling back to one process per command.",
+  "session.reset": "The session shell exited unexpectedly and has been restarted.",
+  "session.restarting": "Session shell is restarting",
+  "session.not.started": "Session shell is not running",
+  "session.ended": "Session ended",
+
+  "error.explain.notfound": "\"{0}\" is not a recognized command. Check the spelling, or add its folder in Settings → Paths.",
+  "error.explain.permission": "Hint: access denied. This usually needs higher privileges or a different owner.",
+  "error.explain.admin": "Hint: this needs an elevated shell. Press Ctrl+Enter, or enable \"Run as administrator\".",
+  "error.explain.nofile": "Hint: the path or file does not exist.",
+  "error.explain.network": "Hint: network problem — check the host, port and your connection.",
+  "error.explain.disk": "Hint: not enough disk space.",
+  "error.explain.syntax": "Hint: PowerShell could not parse the command; check quotes and brackets.",
+  "error.explain.terminal": "Hint: this program needs an interactive terminal.",
+
+  "settings.category.session": "Session",
+  "settings.session.subtitle": "Reuse one persistent pwsh so cd and variables carry over",
+  "settings.session.title": "Session mode",
+  "settings.session.enabled": "Enable session mode",
+  "settings.session.hint": "Takes effect in newly opened windows. Each window keeps its own pwsh process; cd, $env: and variables persist between commands.",
+  "settings.session.caution": "Hung or timed-out commands are stopped by restarting the shell, which clears the session state.",
+
+  "settings.category.workflows": "Workflows",
+  "settings.workflows.subtitle": "Run a multi-line script by typing its name",
+  "settings.workflows.title": "Workflows",
+  "settings.workflows.add": "Add workflow",
+  "settings.workflows.empty": "No workflows yet.",
+  "settings.workflows.name": "Name",
+  "settings.workflows.description": "Description",
+  "settings.workflows.commands": "Commands",
+  "settings.workflows.add.title": "New workflow",
+  "settings.workflows.edit.title": "Edit workflow",
+  "settings.workflows.delete.title": "Delete workflow",
+  "settings.workflows.delete.message": "Delete workflow \"{0}\"?",
+  "settings.workflows.hint": "Type the workflow name in the main window to run all of its lines. Workflows rank first in completion.",
+  "settings.workflows.error.name": "Name is required and must not contain spaces.",
+  "settings.workflows.error.duplicate": "A workflow with this name already exists.",
+  "settings.workflows.error.commands": "Commands must not be empty.",
+
+  "settings.interface.mode": "Interface mode",
+  "settings.interface.mode.hint": "Takes effect in newly opened windows.",
+  "interface.classic": "Classic",
+  "interface.lite": "Lite (borderless, single line)",
+
+  "settings.output.explain": "Explain command failures",
+  "settings.output.explain.hint": "Append a plain-language hint when a command fails.",
+  "help.shortcut.sudo": "Run as administrator",
+  "help.tip.workflow.title": "Workflows",
+  "help.tip.workflow.desc": "Save a multi-line script under a short name in Settings → Workflows, then type that name to run every line of it. Workflows are not written to command history.",
+  "help.tip.session.title": "Session mode",
+  "help.tip.session.desc": "Enable Settings → Session to keep one persistent pwsh per window. cd and variables then carry over, and the window title shows the current directory.",
+  "help.topic.session": "Session Mode",
+  "help.topic.workflows": "Workflows",
+
+  "help.session.desc": "Session mode keeps one pwsh process alive per window. Instead of starting a shell for every command, commands are streamed into the same process, so state survives between them.",
+  "help.session.bullet1": "cd keeps the new directory, and the window title shows where you are.",
+  "help.session.bullet2": "$env:NAME and ordinary variables keep their values.",
+  "help.session.bullet3": "Only new windows pick up the setting; each window owns its shell.",
+  "help.session.caution": "Because a hung PowerShell command cannot be interrupted through stdin, cancelling or timing out restarts the shell and clears the session state.",
+
+  "help.workflows.desc": "A workflow is a multi-line script stored under a short name. Type the name in the main window and every line runs, in order.",
+  "help.workflows.example.title": "Example",
+  "help.workflows.usage": "Manage them in Settings → Workflows. Workflows rank above aliases in the completion popup, they do not take trailing arguments, and history records the workflow name rather than its body."
 }

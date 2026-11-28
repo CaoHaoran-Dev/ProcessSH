@@ -16,7 +16,7 @@ public static class ElevatedRunner
 
         var psi = new ProcessStartInfo
         {
-            FileName = "pwsh.exe",
+            FileName = CommandExecutor.ResolvePwshPath(),
             Arguments = BuildArguments(command),
             WorkingDirectory = workingDirectory,
             Verb = "runas",

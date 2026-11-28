@@ -5,27 +5,47 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:models="using:ProcessSH.Models">
 
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="200" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
+    <!-- 用系统 NavigationView 代替手搭的列表：与 Windows 设置一致的侧栏、间距、选中/悬停反馈、键盘导航 -->
+    <NavigationView x:Name="Nav"
+                    PaneDisplayMode="Left"
+                    IsBackButtonVisible="Collapsed"
+                    IsSettingsVisible="False"
+                    IsPaneToggleButtonVisible="False"
+                    OpenPaneLength="200"
+                    SelectionChanged="Nav_SelectionChanged">
 
-        <!-- 左侧导航 -->
-        <ScrollViewer Grid.Column="0"
-                      Background="{ThemeResource LayerFillColorDefaultBrush}"
-                      BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                      BorderThickness="0,0,1,0">
-            <StackPanel x:Name="NavPanel" Padding="8,12" Spacing="2">
-                <!-- 动态生成 -->
-            </StackPanel>
-        </ScrollViewer>
+        <NavigationView.MenuItems>
+            <NavigationViewItem x:Name="NavGeneral" Tag="General">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem x:Name="NavAppearance" Tag="Appearance">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE790;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem x:Name="NavSession" Tag="Session">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE756;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem x:Name="NavWorkflows" Tag="Workflows">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE8A5;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem x:Name="NavPaths" Tag="Paths">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B7;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem x:Name="NavAliases" Tag="Aliases">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE8F1;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem x:Name="NavStartup" Tag="Startup">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE7E8;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+            <NavigationViewItem x:Name="NavUpdates" Tag="Updates">
+                <NavigationViewItem.Icon><FontIcon Glyph="&#xE895;" /></NavigationViewItem.Icon>
+            </NavigationViewItem>
+        </NavigationView.MenuItems>
 
         <!-- 右侧内容 -->
-        <ScrollViewer Grid.Column="1" Padding="24">
+        <ScrollViewer Padding="24">
             <StackPanel x:Name="ContentPanel" Spacing="20" MaxWidth="560">
                 <!-- 动态填充 -->
             </StackPanel>
         </ScrollViewer>
-    </Grid>
+    </NavigationView>
 </Page>

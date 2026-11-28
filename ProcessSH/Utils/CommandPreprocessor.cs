@@ -86,6 +86,12 @@ public static class CommandPreprocessor
         return parts.Length == 1 ? expansion : expansion + " " + parts[1];
     }
 
+    /// <summary>
+    /// 展开工作流（首词匹配）。与别名同一步骤位置，但工作流是一整段多行脚本。
+    /// </summary>
+    public static string ExpandWorkflow(string command)
+        => WorkflowStore.Shared.Expand(command);
+
     /// <summary>交互式命令检测。</summary>
     public static bool IsInteractive(string command)
     {

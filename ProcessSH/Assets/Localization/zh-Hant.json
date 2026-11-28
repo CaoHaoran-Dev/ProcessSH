@@ -1,7 +1,7 @@
 {
   "main.placeholder": "輸入命令，按 Enter 執行",
   "main.sudo": "以管理員執行",
-  "main.hint": "拖入檔案 · Tab 補全 · ↑↓ 歷史 · Ctrl+R 搜尋 · Esc 隱藏",
+  "main.hint": "拖入檔案 · Tab 補全 · ↑↓ 歷史 · Ctrl+R 搜尋 · Ctrl+N 新視窗 · Esc 隱藏",
   "main.cancel.tooltip": "取消執行",
   "main.clear.tooltip": "清空輸出",
   "main.copy.tooltip": "複製輸出",
@@ -11,6 +11,7 @@
   "main.exitcode": "結束碼: {0}",
 
   "tray.toggle": "顯示/隱藏",
+  "tray.newwindow": "新增視窗",
   "tray.clearhistory": "清空歷史",
   "tray.settings": "設定",
   "tray.help": "輔助說明",
@@ -33,7 +34,7 @@
   "help.topic.aliases": "別名",
 
   "help.overview.p1": "ProcessSH 是 Windows 上的 Spotlight 風格指令啟動器。輸入 shell 指令，按 Enter 執行，查看輸出。",
-  "help.overview.p2": "它常駐系統匣，不打擾你，需要時隨叫隨到。",
+  "help.overview.p2": "它常駐系統匣（右鍵是 WinUI 選單），支援多視窗、可選的常駐工作階段，以及用名稱觸發的工作流程。",
   "help.overview.quick": "快速開始",
 
   "help.shortcuts.global": "全域",
@@ -165,4 +166,72 @@
   "button.delete": "刪除",
   "button.cancel": "取消",
   "button.save": "儲存"
+,
+  "main.sudo.hint": "Ctrl+Enter 以系統管理員身分執行",
+  "suggest.workflow": "工作流程",
+
+  "session.badge.tooltip": "工作階段模式：本視窗重複使用同一個常駐 pwsh",
+  "session.start.failed": "工作階段模式啟動 pwsh 失敗，已改回每條命令新起程序。",
+  "session.reset": "工作階段 shell 異常結束，已自動重建。",
+  "session.restarting": "工作階段 shell 正在重新啟動",
+  "session.not.started": "工作階段 shell 未執行",
+  "session.ended": "工作階段已結束",
+
+  "error.explain.notfound": "「{0}」不是可辨識的命令。請檢查拼字，或在 設定 → 路徑 中加入它所在的資料夾。",
+  "error.explain.permission": "提示：存取被拒。通常需要更高權限，或改用有權限的帳戶。",
+  "error.explain.admin": "提示：這條命令需要系統管理員權限。按 Ctrl+Enter，或勾選「以系統管理員身分執行」。",
+  "error.explain.nofile": "提示：路徑或檔案不存在。",
+  "error.explain.network": "提示：網路問題，請檢查主機、連接埠與網路連線。",
+  "error.explain.disk": "提示：磁碟空間不足。",
+  "error.explain.syntax": "提示：PowerShell 無法解析這條命令，請檢查引號與括號是否成對。",
+  "error.explain.terminal": "提示：這個程式需要互動式終端機。",
+
+  "settings.category.session": "工作階段",
+  "settings.session.subtitle": "重複使用同一個常駐 pwsh，讓 cd 與變數跨命令保留",
+  "settings.session.title": "工作階段模式",
+  "settings.session.enabled": "啟用工作階段模式",
+  "settings.session.hint": "只對之後新開的視窗生效。每個視窗各自持有一個 pwsh 程序，cd、$env: 和一般變數都能跨命令保留。",
+  "settings.session.caution": "命令卡住或逾時會透過重新啟動 shell 強制結束，這會清空工作階段狀態。",
+
+  "settings.category.workflows": "工作流程",
+  "settings.workflows.subtitle": "輸入名稱即可執行一段多行指令碼",
+  "settings.workflows.title": "工作流程",
+  "settings.workflows.add": "新增工作流程",
+  "settings.workflows.empty": "尚無工作流程。",
+  "settings.workflows.name": "名稱",
+  "settings.workflows.description": "說明",
+  "settings.workflows.commands": "命令",
+  "settings.workflows.add.title": "新增工作流程",
+  "settings.workflows.edit.title": "編輯工作流程",
+  "settings.workflows.delete.title": "刪除工作流程",
+  "settings.workflows.delete.message": "確定刪除工作流程「{0}」？",
+  "settings.workflows.hint": "在主視窗輸入工作流程名稱即可執行它的所有命令列。工作流程在補齊清單中排最前。",
+  "settings.workflows.error.name": "名稱為必填，且不能包含空格。",
+  "settings.workflows.error.duplicate": "已存在同名工作流程。",
+  "settings.workflows.error.commands": "命令不能為空。",
+
+  "settings.interface.mode": "介面模式",
+  "settings.interface.mode.hint": "只對之後新開的視窗生效。",
+  "interface.classic": "經典",
+  "interface.lite": "Lite（無邊框單行）",
+
+  "settings.output.explain": "命令失敗時給出解釋",
+  "settings.output.explain.hint": "命令失敗時附加一句淺顯解釋。",
+  "help.shortcut.sudo": "以系統管理員身分執行",
+  "help.tip.workflow.title": "工作流程",
+  "help.tip.workflow.desc": "在 設定 → 工作流程 裡把一段多行指令碼存成短名稱，之後輸入這個名稱就能執行它的每一行。工作流程不會寫進命令歷史。",
+  "help.tip.session.title": "工作階段模式",
+  "help.tip.session.desc": "開啟 設定 → 工作階段 後，每個視窗持有一個常駐 pwsh，cd 與變數都能跨命令保留，視窗標題會顯示目前目錄。",
+  "help.topic.session": "工作階段模式",
+  "help.topic.workflows": "工作流程",
+
+  "help.session.desc": "工作階段模式讓每個視窗重複使用同一個 pwsh 程序。不再為每條命令新開 shell，而是把命令送進同一個程序執行，因此狀態可以跨命令保留。",
+  "help.session.bullet1": "cd 之後目錄維持不變，視窗標題會顯示目前所在目錄。",
+  "help.session.bullet2": "$env:NAME 與一般變數都保留它們的值。",
+  "help.session.bullet3": "此選項只對之後新開的視窗生效，每個視窗持有自己的 shell。",
+  "help.session.caution": "由於卡住的 PowerShell 命令無法透過 stdin 中斷，取消或逾時都會重新啟動 shell，並清空工作階段狀態。",
+
+  "help.workflows.desc": "工作流程就是把一段多行指令碼存成一個短名稱。在主視窗輸入這個名稱，它的每一行會依序執行。",
+  "help.workflows.example.title": "範例",
+  "help.workflows.usage": "在 設定 → 工作流程 裡管理。工作流程在補齊清單中排在別名之前；它不接受尾端參數；命令歷史記錄的是工作流程名稱而不是指令碼內容。"
 }

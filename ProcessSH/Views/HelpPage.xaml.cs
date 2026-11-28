@@ -31,19 +31,42 @@ public sealed partial class HelpPage : Page
         Localization.LanguageChanged -= ApplyLocalization;
     }
 
+    /// <summary>主题 Tag → 标题文案 key。按 Tag 映射，新增主题时不用改这里的下标。</summary>
+    private static readonly Dictionary<string, string> TopicTitleKeys = new()
+    {
+        ["overview"] = "help.topic.overview",
+        ["shortcuts"] = "help.topic.shortcuts",
+        ["session"] = "help.topic.session",
+        ["workflows"] = "help.topic.workflows",
+        ["tips"] = "help.topic.tips",
+        ["sudo"] = "help.topic.sudo",
+        ["aliases"] = "help.topic.aliases",
+    };
+
     private void ApplyLocalization()
     {
-        if (Nav.MenuItems.Count >= 5)
+        foreach (var obj in Nav.MenuItems)
         {
-            ((NavigationViewItem)Nav.MenuItems[0]).Content = Localization.Get("help.topic.overview");
-            ((NavigationViewItem)Nav.MenuItems[1]).Content = Localization.Get("help.topic.shortcuts");
-            ((NavigationViewItem)Nav.MenuItems[2]).Content = Localization.Get("help.topic.tips");
-            ((NavigationViewItem)Nav.MenuItems[3]).Content = Localization.Get("help.topic.sudo");
-            ((NavigationViewItem)Nav.MenuItems[4]).Content = Localization.Get("help.topic.aliases");
+            if (obj is NavigationViewItem { Tag: string tag } item &&
+                TopicTitleKeys.TryGetValue(tag, out var key))
+            {
+                item.Content = Localization.Get(key);
+            }
         }
 
         SearchBox.PlaceholderText = Localization.Get("help.search");
+        HighlightTopic(_currentTopic);
         RenderTopic(_currentTopic);
+    }
+
+    private void HighlightTopic(string topic)
+    {
+        var item = Nav.MenuItems
+            .OfType<NavigationViewItem>()
+            .FirstOrDefault(i => i.Tag is string tag && tag == topic);
+
+        if (item != null && !ReferenceEquals(Nav.SelectedItem, item))
+            Nav.SelectedItem = item;
     }
 
     private void Nav_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
@@ -80,6 +103,8 @@ public sealed partial class HelpPage : Page
         {
             case "overview":  RenderOverview(); break;
             case "shortcuts": RenderShortcuts(); break;
+            case "session":   RenderSession(); break;
+            case "workflows": RenderWorkflows(); break;
             case "tips":      RenderTips(); break;
             case "sudo":      RenderSudo(); break;
             case "aliases":   RenderAliases(); break;
@@ -99,7 +124,8 @@ public sealed partial class HelpPage : Page
         AddKeyRow("Ctrl+N",     Localization.Get("help.shortcut.new"));
         AddKeyRow("Ctrl+R",     Localization.Get("help.shortcut.history"));
         AddKeyRow("Ctrl+,",     Localization.Get("help.shortcut.settings"));
-        AddKeyRow("Ctrl+/",     Localization.Get("help.shortcut.help"));
+        AddKeyRow("F1",         Localization.Get("help.shortcut.help"));
+        AddKeyRow("Ctrl+Enter", Localization.Get("help.shortcut.sudo"));
         AddKeyRow("Enter",      Localization.Get("help.shortcut.enter"));
         AddKeyRow("Shift+Enter",Localization.Get("help.shortcut.newline"));
         AddKeyRow("Tab",        Localization.Get("help.shortcut.complete"));
@@ -114,14 +140,38 @@ public sealed partial class HelpPage : Page
         AddKeyRow("Ctrl+N",     Localization.Get("help.shortcut.new"));
         AddKeyRow("Ctrl+R",     Localization.Get("help.shortcut.history"));
         AddKeyRow("Ctrl+,",     Localization.Get("help.shortcut.settings"));
-        AddKeyRow("Ctrl+/",     Localization.Get("help.shortcut.help"));
+        AddKeyRow("F1",         Localization.Get("help.shortcut.help"));
         AddKeyRow("Esc",        Localization.Get("help.shortcut.hide"));
 
         AddHeading(Localization.Get("help.shortcuts.input"));
         AddKeyRow("Enter",       Localization.Get("help.shortcut.enter"));
+        AddKeyRow("Ctrl+Enter",  Localization.Get("help.shortcut.sudo"));
         AddKeyRow("Shift+Enter", Localization.Get("help.shortcut.newline"));
         AddKeyRow("Tab",         Localization.Get("help.shortcut.complete"));
+        AddKeyRow("Ctrl+Space",  Localization.Get("help.shortcut.complete"));
         AddKeyRow("↑ ↓",         Localization.Get("help.shortcut.navigate"));
+    }
+
+    private void RenderSession()
+    {
+        AddHeading(Localization.Get("help.topic.session"));
+        AddParagraph(Localization.Get("help.session.desc"));
+        AddBullet(Localization.Get("help.session.bullet1"));
+        AddBullet(Localization.Get("help.session.bullet2"));
+        AddBullet(Localization.Get("help.session.bullet3"));
+        AddParagraph(Localization.Get("help.session.caution"));
+    }
+
+    private void RenderWorkflows()
+    {
+        AddHeading(Localization.Get("help.topic.workflows"));
+        AddParagraph(Localization.Get("help.workflows.desc"));
+        AddCode("%LOCALAPPDATA%\\ProcessSH\\workflows.json");
+
+        AddHeading(Localization.Get("help.workflows.example.title"));
+        AddCode("{\n  \"Workflows\": [\n    {\n      \"name\": \"deploy\",\n      \"description\": \"build and deploy\",\n      \"commands\": \"npm run build\\nnpm run deploy\"\n    }\n  ]\n}");
+
+        AddParagraph(Localization.Get("help.workflows.usage"));
     }
 
     private void RenderTips()

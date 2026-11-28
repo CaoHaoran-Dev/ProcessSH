@@ -18,6 +18,8 @@ public sealed partial class SettingsPage : Page
     {
         General,
         Appearance,
+        Session,
+        Workflows,
         Paths,
         Aliases,
         Startup,
@@ -25,7 +27,6 @@ public sealed partial class SettingsPage : Page
     }
 
     private Section _current = Section.General;
-    private readonly List<(Section section, NavigationViewItem item)> _navItems = new();
 
     private bool _loading = true;
 
@@ -36,7 +37,6 @@ public sealed partial class SettingsPage : Page
     public SettingsPage()
     {
         InitializeComponent();
-        BuildNav();
         ApplyLocalization();
         NavigateTo(Section.General);
         Localization.LanguageChanged += ApplyLocalization;
@@ -64,71 +64,48 @@ public sealed partial class SettingsPage : Page
     private static bool IsDown(int vk) => (GetKeyState(vk) & 0x8000) != 0;
 
     // ─────────────────────────────────────────────
-    // 导航
+    // 导航（NavigationView：与系统设置一致的侧栏交互）
     // ─────────────────────────────────────────────
 
-    private void BuildNav()
+    private void Nav_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
-        _navItems.Clear();
-        NavPanel.Children.Clear();
+        if (_loading) return;
 
-        AddNavItem(Section.General,    "settings.category.general",    "\xE713");
-        AddNavItem(Section.Appearance, "settings.category.appearance", "\xE790");
-        AddNavItem(Section.Paths,      "settings.category.paths",      "\xE8B7");
-        AddNavItem(Section.Aliases,    "settings.category.aliases",    "\xE8F1");
-        AddNavItem(Section.Startup,    "settings.category.startup",    "\xE7E8");
-        AddNavItem(Section.Updates,    "settings.category.updates",    "\xE895");
-    }
-
-    private void AddNavItem(Section section, string titleKey, string glyph)
-    {
-        var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        panel.Children.Add(new FontIcon
+        if (args.SelectedItem is NavigationViewItem item &&
+            item.Tag is string tag &&
+            Enum.TryParse<Section>(tag, out var section))
         {
-            Glyph = glyph,
-            FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
-            FontSize = 14,
-        });
-        panel.Children.Add(new TextBlock
-        {
-            Text = Localization.Get(titleKey),
-            FontSize = 13,
-            VerticalAlignment = VerticalAlignment.Center,
-        });
-
-        var item = new NavigationViewItem
-        {
-            Content = panel,
-            Tag = section,
-        };
-
-        item.Tapped += (_, _) => NavigateTo(section);
-        NavPanel.Children.Add(item);
-
-        _navItems.Add((section, item));
+            _current = section;
+            RenderContent();
+        }
     }
 
     private void NavigateTo(Section section)
     {
         _current = section;
 
-        foreach (var (s, item) in _navItems)
-            item.IsSelected = s == section;
+        var item = Nav.MenuItems
+            .OfType<NavigationViewItem>()
+            .FirstOrDefault(i => i.Tag is string tag && tag == section.ToString());
+
+        if (item != null && !ReferenceEquals(Nav.SelectedItem, item))
+            Nav.SelectedItem = item;
 
         RenderContent();
     }
 
     private void ApplyLocalization()
     {
-        var prev = _current;
-        _loading = true;
-        BuildNav();
-        _current = prev;
-        foreach (var (s, item) in _navItems)
-            item.IsSelected = s == prev;
+        NavGeneral.Content   = Localization.Get("settings.category.general");
+        NavAppearance.Content = Localization.Get("settings.category.appearance");
+        NavSession.Content   = Localization.Get("settings.category.session");
+        NavWorkflows.Content = Localization.Get("settings.category.workflows");
+        NavPaths.Content     = Localization.Get("settings.category.paths");
+        NavAliases.Content   = Localization.Get("settings.category.aliases");
+        NavStartup.Content   = Localization.Get("settings.category.startup");
+        NavUpdates.Content   = Localization.Get("settings.category.updates");
 
         RenderContent();
-        _loading = false;
     }
 
     // ─────────────────────────────────────────────
@@ -143,6 +120,8 @@ public sealed partial class SettingsPage : Page
         {
             case Section.General:    RenderGeneral();    break;
             case Section.Appearance: RenderAppearance(); break;
+            case Section.Session:    RenderSession();    break;
+            case Section.Workflows:  RenderWorkflows();  break;
             case Section.Paths:      RenderPaths();      break;
             case Section.Aliases:    RenderAliases();    break;
             case Section.Startup:    RenderStartup();    break;
@@ -517,6 +496,29 @@ public sealed partial class SettingsPage : Page
     {
         AddHeader("settings.category.appearance", "settings.appearance.subtitle");
 
+        // ─── 界面模式 ───
+        var cardMode = Card("settings.interface.mode");
+        var stackMode = GetCardStack(cardMode);
+
+        var modeCombo = new ComboBox { MinWidth = 180 };
+        modeCombo.Items.Add(new ComboBoxItem { Content = Localization.Get("interface.classic"), Tag = "Classic" });
+        modeCombo.Items.Add(new ComboBoxItem { Content = Localization.Get("interface.lite"), Tag = "Lite" });
+        modeCombo.SelectedIndex = AppSettings.Current.MainUIMode == MainUIMode.Lite ? 1 : 0;
+
+        modeCombo.SelectionChanged += (_, _) =>
+        {
+            if (_loading) return;
+            if (modeCombo.SelectedItem is not ComboBoxItem item) return;
+            if (item.Tag is not string tag) return;
+            if (Enum.TryParse<MainUIMode>(tag, out var mode))
+            {
+                AppSettings.Current.MainUIMode = mode;
+                AppSettings.Current.Save();
+            }
+        };
+
+        AddRow(stackMode, "settings.interface.mode", modeCombo, "settings.interface.mode.hint");
+
         // ─── 窗口材质 ───
         var card0 = Card("settings.appearance.material");
         var stack0 = GetCardStack(card0);
@@ -586,7 +588,7 @@ public sealed partial class SettingsPage : Page
         {
             AppSettings.Current.OutputColorsEnabled = colorsToggle.IsOn;
             AppSettings.Current.Save();
-            App.MainWindowInstance?.RefreshMainPage();
+            App.PrimaryWindow?.RefreshMainPage();
         };
         AddRow(stack1, "settings.output.colors.enabled", colorsToggle, "settings.output.colors.hint");
 
@@ -615,11 +617,50 @@ public sealed partial class SettingsPage : Page
             {
                 AppSettings.Current.OutputColorScheme = scheme;
                 AppSettings.Current.Save();
-                App.MainWindowInstance?.RefreshMainPage();
+                App.PrimaryWindow?.RefreshMainPage();
             }
         };
 
         AddRow(stack1, "settings.output.colors.scheme", schemeCombo);
+
+        // ─── 失败解释 ───
+        var explainToggle = new ToggleSwitch
+        {
+            IsOn = AppSettings.Current.ExplainErrors,
+        };
+        explainToggle.Toggled += (_, _) =>
+        {
+            AppSettings.Current.ExplainErrors = explainToggle.IsOn;
+            AppSettings.Current.Save();
+        };
+        AddRow(stack1, "settings.output.explain", explainToggle, "settings.output.explain.hint");
+    }
+
+    // ─────────────────────────────────────────────
+    // Session
+    // ─────────────────────────────────────────────
+
+    private void RenderSession()
+    {
+        AddHeader("settings.category.session", "settings.session.subtitle");
+
+        var card = Card("settings.session.title");
+        var stack = GetCardStack(card);
+
+        var sessionToggle = new ToggleSwitch
+        {
+            IsOn = AppSettings.Current.SessionModeEnabled,
+        };
+        sessionToggle.Toggled += (_, _) =>
+        {
+            if (_loading) return;
+            AppSettings.Current.SessionModeEnabled = sessionToggle.IsOn;
+            AppSettings.Current.Save();
+        };
+        AddRow(stack, "settings.session.enabled", sessionToggle);
+
+        AddFullWidthHint(stack, "settings.session.hint");
+        AddFullWidthHint(stack, "settings.session.caution");
     }
 
     // ─────────────────────────────────────────────
@@ -802,8 +843,9 @@ public sealed partial class SettingsPage : Page
 
     private IntPtr GetHostHwnd()
     {
-        if (App.MainWindowInstance != null)
-            return WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindowInstance);
+        var host = App.ActiveWindow ?? App.PrimaryWindow;
+        if (host != null)
+            return WinRT.Interop.WindowNative.GetWindowHandle(host);
         return IntPtr.Zero;
     }
 
@@ -1012,6 +1054,227 @@ public sealed partial class SettingsPage : Page
 
         if (await dlg.ShowAsync() == ContentDialogResult.Primary)
             RenderAliases();
+    }
+
+    // ─────────────────────────────────────────────
+    // Workflows
+    // ─────────────────────────────────────────────
+
+    private void RenderWorkflows()
+    {
+        AddHeader("settings.category.workflows", "settings.workflows.subtitle");
+
+        var card = Card("settings.workflows.title");
+        var stack = GetCardStack(card);
+
+        var addButton = new Button
+        {
+            Content = Localization.Get("settings.workflows.add"),
+            HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        addButton.Click += async (_, _) => await EditWorkflowDialog(null);
+        stack.Children.Add(addButton);
+
+        var workflows = WorkflowStore.Shared.Workflows;
+
+        if (workflows.Count == 0)
+        {
+            stack.Children.Add(new TextBlock
+            {
+                Text = Localization.Get("settings.workflows.empty"),
+                FontSize = 12,
+                Foreground = (Brush)Application.Current.Resources["TextFillColorTertiaryBrush"],
+            });
+        }
+        else
+        {
+            foreach (var workflow in workflows)
+            {
+                stack.Children.Add(BuildWorkflowRow(workflow));
+            }
+        }
+
+        AddFullWidthHint(stack, "settings.workflows.hint");
+    }
+
+    private FrameworkElement BuildWorkflowRow(Workflow workflow)
+    {
+        var row = new Grid { ColumnSpacing = 8 };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var info = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+        info.Children.Add(new TextBlock
+        {
+            Text = workflow.Name,
+            FontSize = 13,
+            FontFamily = new FontFamily("Cascadia Mono, Consolas"),
+        });
+
+        var lineCount = workflow.Commands.Split('\n').Length;
+        var subtitle = string.IsNullOrWhiteSpace(workflow.Description)
+            ? Localization.Get("settings.workflows.commands") + ": " + lineCount
+            : workflow.Description;
+
+        info.Children.Add(new TextBlock
+        {
+            Text = subtitle,
+            FontSize = 11,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = (Brush)Application.Current.Resources["TextFillColorTertiaryBrush"],
+        });
+        Grid.SetColumn(info, 0);
+        row.Children.Add(info);
+
+        var editButton = new Button
+        {
+            Content = "\uE70F",
+            FontFamily = new FontFamily("Segoe Fluent Icons"),
+        };
+        ToolTipService.SetToolTip(editButton, Localization.Get("settings.workflows.edit.title"));
+        editButton.Click += async (_, _) => await EditWorkflowDialog(workflow);
+        Grid.SetColumn(editButton, 1);
+        row.Children.Add(editButton);
+
+        var deleteButton = new Button
+        {
+            Content = "\uE74D",
+            FontFamily = new FontFamily("Segoe Fluent Icons"),
+        };
+        ToolTipService.SetToolTip(deleteButton, Localization.Get("settings.workflows.delete.title"));
+        deleteButton.Click += async (_, _) => await DeleteWorkflowDialog(workflow);
+        Grid.SetColumn(deleteButton, 2);
+        row.Children.Add(deleteButton);
+
+        return row;
+    }
+
+    private async Task EditWorkflowDialog(Workflow? existing)
+    {
+        var monoFont = new FontFamily("Cascadia Mono, Consolas");
+
+        var nameBox = new TextBox
+        {
+            Header = Localization.Get("settings.workflows.name"),
+            Text = existing?.Name ?? string.Empty,
+            FontFamily = monoFont,
+            FontSize = 12,
+        };
+
+        var descriptionBox = new TextBox
+        {
+            Header = Localization.Get("settings.workflows.description"),
+            Text = existing?.Description ?? string.Empty,
+        };
+
+        var commandsBox = new TextBox
+        {
+            Header = Localization.Get("settings.workflows.commands"),
+            Text = existing?.Commands ?? string.Empty,
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            Height = 180,
+            FontFamily = monoFont,
+            FontSize = 12,
+            PlaceholderText = "cd C:\\repo\nnpm run build",
+        };
+
+        var errorText = new TextBlock
+        {
+            FontSize = 11,
+            TextWrapping = TextWrapping.Wrap,
+            Visibility = Visibility.Collapsed,
+            Foreground = new SolidColorBrush(Microsoft.UI.Colors.IndianRed),
+        };
+
+        var panel = new StackPanel { Spacing = 12, MinWidth = 420 };
+        panel.Children.Add(nameBox);
+        panel.Children.Add(descriptionBox);
+        panel.Children.Add(commandsBox);
+        panel.Children.Add(errorText);
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = this.XamlRoot,
+            Title = Localization.Get(existing == null
+                ? "settings.workflows.add.title"
+                : "settings.workflows.edit.title"),
+            PrimaryButtonText = Localization.Get("button.save"),
+            CloseButtonText = Localization.Get("button.cancel"),
+            DefaultButton = ContentDialogButton.Primary,
+            Content = panel,
+        };
+
+        dialog.PrimaryButtonClick += (_, args) =>
+        {
+            var name = nameBox.Text.Trim();
+            var commands = commandsBox.Text.Trim();
+
+            var problem = ValidateWorkflow(name, commands, existing);
+            if (problem != null)
+            {
+                errorText.Text = problem;
+                errorText.Visibility = Visibility.Visible;
+                args.Cancel = true;
+                return;
+            }
+
+            // 改名 = 先删旧键再加新键，避免留下两条记录
+            if (existing != null &&
+                !string.Equals(existing.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                WorkflowStore.Shared.Remove(existing.Name);
+            }
+
+            WorkflowStore.Shared.Add(new Workflow
+            {
+                Name = name,
+                Description = descriptionBox.Text.Trim(),
+                Commands = commands,
+            });
+        };
+
+        await dialog.ShowAsync();
+        RenderWorkflows();
+    }
+
+    private static string? ValidateWorkflow(string name, string commands, Workflow? existing)
+    {
+        if (string.IsNullOrEmpty(name) || name.Contains(' '))
+            return Localization.Get("settings.workflows.error.name");
+
+        if (string.IsNullOrEmpty(commands))
+            return Localization.Get("settings.workflows.error.commands");
+
+        var duplicate = WorkflowStore.Shared.Get(name);
+        if (duplicate != null &&
+            (existing == null ||
+             !string.Equals(duplicate.Name, existing.Name, StringComparison.OrdinalIgnoreCase)))
+        {
+            return Localization.Get("settings.workflows.error.duplicate");
+        }
+
+        return null;
+    }
+
+    private async Task DeleteWorkflowDialog(Workflow workflow)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = this.XamlRoot,
+            Title = Localization.Get("settings.workflows.delete.title"),
+            Content = Localization.Get("settings.workflows.delete.message", workflow.Name),
+            PrimaryButtonText = Localization.Get("button.delete"),
+            CloseButtonText = Localization.Get("button.cancel"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+
+        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        {
+            WorkflowStore.Shared.Remove(workflow.Name);
+            RenderWorkflows();
+        }
     }
 
     // ─────────────────────────────────────────────

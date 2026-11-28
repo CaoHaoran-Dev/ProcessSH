@@ -6,15 +6,16 @@
     xmlns:models="using:ProcessSH.Models"
     xmlns:views="using:ProcessSH.Views">
 
-    <Grid Padding="20" RowSpacing="12">
+    <Grid x:Name="RootPanel" Padding="20" RowSpacing="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- 输入行 -->
-        <Border Grid.Row="0"
+        <!-- 输入行：输入框 + 状态/操作按钮 -->
+        <Border x:Name="InputCard"
+                Grid.Row="0"
                 CornerRadius="10"
                 Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -27,7 +28,8 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <FontIcon Grid.Column="0"
+                <FontIcon x:Name="InputIcon"
+                          Grid.Column="0"
                           Glyph="&#xE756;"
                           FontFamily="Segoe Fluent Icons"
                           FontSize="18"
@@ -72,23 +74,47 @@
                     </AutoSuggestBox.ItemTemplate>
                 </AutoSuggestBox>
 
-                <Button Grid.Column="2"
-                        x:Name="CancelButton"
-                        Visibility="Collapsed"
-                        Click="CancelButton_Click">
-                    <FontIcon Glyph="&#xE71A;"
-                              FontFamily="Segoe Fluent Icons"
-                              FontSize="16" />
-                </Button>
+                <StackPanel Grid.Column="2"
+                            Orientation="Horizontal"
+                            Spacing="2"
+                            VerticalAlignment="Center">
+                    <ProgressRing x:Name="BusyRing"
+                                  IsActive="False"
+                                  Width="16" Height="16"
+                                  Margin="0,0,4,0" />
+
+                    <Button x:Name="CopyButton"
+                            Visibility="Collapsed"
+                            Click="CopyButton_Click">
+                        <FontIcon Glyph="&#xE8C8;"
+                                  FontFamily="Segoe Fluent Icons"
+                                  FontSize="14" />
+                    </Button>
+
+                    <Button x:Name="ClearButton"
+                            Visibility="Collapsed"
+                            Click="ClearButton_Click">
+                        <FontIcon Glyph="&#xE711;"
+                                  FontFamily="Segoe Fluent Icons"
+                                  FontSize="14" />
+                    </Button>
+
+                    <Button x:Name="CancelButton"
+                            Visibility="Collapsed"
+                            Click="CancelButton_Click">
+                        <FontIcon Glyph="&#xE71A;"
+                                  FontFamily="Segoe Fluent Icons"
+                                  FontSize="16" />
+                    </Button>
+                </StackPanel>
             </Grid>
         </Border>
 
-        <!-- 选项行：sudo + 状态 -->
-        <Grid Grid.Row="1">
+        <!-- 选项行：sudo 开关 + 会话标识（Lite 模式隐藏，改用 Ctrl+Enter） -->
+        <Grid x:Name="OptionsRow" Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
             <CheckBox x:Name="SudoToggle"
@@ -96,37 +122,41 @@
                       Checked="SudoToggle_Changed"
                       Unchecked="SudoToggle_Changed" />
 
-            <ProgressRing Grid.Column="1"
-                          x:Name="BusyRing"
-                          IsActive="False"
-                          Width="16" Height="16"
-                          HorizontalAlignment="Right"
-                          Margin="0,0,8,0" />
-
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
-                <Button x:Name="CopyButton"
-                        Visibility="Collapsed"
-                        Click="CopyButton_Click">
-                    <FontIcon Glyph="&#xE8C8;"
-                              FontFamily="Segoe Fluent Icons"
-                              FontSize="14" />
-                </Button>
-                <Button x:Name="ClearButton"
-                        Visibility="Collapsed"
-                        Click="ClearButton_Click">
-                    <FontIcon Glyph="&#xE711;"
-                              FontFamily="Segoe Fluent Icons"
-                              FontSize="14" />
-                </Button>
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="4"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center">
+                <FontIcon x:Name="SessionBadge"
+                          Glyph="&#xE756;"
+                          FontFamily="Segoe Fluent Icons"
+                          FontSize="12"
+                          Visibility="Collapsed"
+                          Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </StackPanel>
         </Grid>
 
         <!-- 输出 / 提示 -->
         <Grid Grid.Row="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Lite 模式下用一条分隔线区分输入与输出 -->
+            <Border x:Name="OutputDivider"
+                    Grid.Row="0"
+                    Height="1"
+                    Margin="0,0,0,8"
+                    Visibility="Collapsed"
+                    Background="{ThemeResource CardStrokeColorDefaultBrush}" />
+
             <views:OutputTextView x:Name="OutputView"
+                                  Grid.Row="1"
                                   Visibility="Collapsed" />
 
             <TextBlock x:Name="HintBlock"
+                       Grid.Row="1"
                        VerticalAlignment="Top"
                        FontSize="11"
                        TextWrapping="Wrap"
